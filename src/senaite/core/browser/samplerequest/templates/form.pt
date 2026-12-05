@@ -71,12 +71,10 @@ body:has(.tppc-request) { background: #edf3f1; }
 .tppc-request .btn-primary:hover { background: #17483b; border-color: #17483b; }
 </style>
 
+    <tal:header replace="structure python:view.public_header('request', rtl)" />
+
     <header class="rq-masthead">
-      <div class="rq-masthead-top">
-        <span class="rq-masthead-logo"><img tal:attributes="src view/get_request_logo; alt context/@@plone_portal_state/navigation_root_title" /></span>
-        <div class="rq-masthead-identity"><strong tal:content="context/@@plone_portal_state/navigation_root_title">Laboratory</strong><span tal:content="python:u'پرتال خدمات آزمایشگاه' if rtl else 'Laboratory services portal'">Services portal</span></div>
-        <a href="@@track-request" class="rq-track-link"><i class="fas fa-magnifying-glass" aria-hidden="true"></i><span tal:content="python:u'پیگیری درخواست' if rtl else 'Track a request'">Track request</span></a>
-      </div>
+
       <div class="rq-masthead-content">
         <div><span class="rq-intake-label" tal:content="python:u'پذیرش آنلاین نمونه' if rtl else 'Online sample intake'">Online sample intake</span>
           <h1 tal:content="python:u'درخواست آزمون و ارسال نمونه' if rtl else 'Request a test and submit a sample'">Request a test</h1>

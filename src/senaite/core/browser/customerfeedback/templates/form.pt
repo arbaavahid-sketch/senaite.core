@@ -2,7 +2,7 @@
 <metal:override fill-slot="top_slot" tal:define="dc1 python:request.set('disable_plone.leftcolumn',1); dc2 python:request.set('disable_plone.rightcolumn',1)" />
 <div metal:fill-slot="content" class="cc-page" tal:define="L view/labels; rtl view/is_rtl" tal:attributes="dir python:'rtl' if rtl else 'ltr'">
 <style tal:content="structure view/get_customer_styles"></style>
-<header class="cc-brand"><span class="cc-logo"><img tal:attributes="src view/get_request_logo; alt context/@@plone_portal_state/navigation_root_title" /></span><strong tal:content="context/@@plone_portal_state/navigation_root_title" /><nav class="cc-links"><a href="@@sample-request" tal:content="python:u'درخواست آزمون' if rtl else 'Request a test'" /><a href="@@customer-feedback" tal:content="python:u'شکایت و نظرسنجی' if rtl else 'Feedback'" /><a href="@@track-request" tal:content="python:u'پیگیری درخواست' if rtl else 'Track request'" /></nav></header>
+<tal:header replace="structure python:view.public_header('feedback', rtl)" />
 <div class="cc-hero"><div class="cc-kicker" tal:content="python:u'تندیس پارس / خدمات مشتریان' if rtl else u'TPPC / CUSTOMER SERVICES'">TPPC / CUSTOMER SERVICES</div><h1 tal:content="L/title"/><p tal:content="L/intro"/></div>
 
 <div tal:condition="view/tracking" class="cc-success" role="status"><h2 tal:content="L/thanks_title"/><p><strong tal:content="L/thanks"/> <code tal:content="view/tracking"/></p><p tal:content="L/thanks_more"/><p tal:content="L/save_link"/><p tal:condition="view/track_link"><a tal:attributes="href view/track_link" tal:content="L/track_link" class="btn btn-primary"/></p><a href="@@customer-feedback" tal:content="L/again"/></div>
