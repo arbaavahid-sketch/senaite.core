@@ -20,6 +20,7 @@ from zope.interface import alsoProvides
 from bika.lims import api
 from bika.lims.api import safe_unicode
 from senaite.core.catalog import SETUP_CATALOG
+from senaite.core.browser.customerfeedback.common import PublicCustomerMixin
 
 try:
     from plone.protect.interfaces import IDisableCSRFProtection
@@ -210,7 +211,7 @@ LABELS = {
 }
 
 
-class SampleRequestView(BrowserView):
+class SampleRequestView(PublicCustomerMixin, BrowserView):
     template = ViewPageTemplateFile("templates/form.pt")
 
     def __call__(self):

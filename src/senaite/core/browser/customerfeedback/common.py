@@ -2,8 +2,15 @@
 import io
 import os
 from bika.lims.api import safe_unicode
+from Products.Five.browser.pagetemplatefile import ViewPageTemplateFile
 
 class PublicCustomerMixin(object):
+    public_header_template = ViewPageTemplateFile('templates/public_header.pt')
+
+    def public_header(self, active, rtl=True):
+        """The header shared by the public pages; active is request, feedback or track."""
+        return self.public_header_template(active=active, rtl=rtl)
+
     def get_request_logo(self):
         from plone.registry.interfaces import IRegistry
         from Products.CMFPlone.interfaces import ISiteSchema

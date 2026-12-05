@@ -1,0 +1,29 @@
+<tal:header define="rtl options/rtl; active options/active; title context/@@plone_portal_state/navigation_root_title; portal_url context/@@plone_portal_state/portal_url"><style>
+.tppc-public-header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:#102b2d;border-block-end:3px solid #72c7a9;border-radius:12px;padding:14px 20px;margin:20px 0 22px;box-shadow:0 12px 35px rgba(15,53,47,.09);font-family:Vazirmatn,Tahoma,Arial,sans-serif;text-align:start}
+.tppc-public-header *{box-sizing:border-box}
+.tppc-public-header .tph-brand{display:flex;align-items:center;gap:14px;color:#fff;text-decoration:none;min-width:0}
+.tppc-public-header .tph-logo{display:flex;align-items:center;justify-content:center;background:#fff;border-radius:9px;width:150px;height:62px;padding:6px 10px;flex-shrink:0}
+.tppc-public-header .tph-logo img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.tppc-public-header .tph-name{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tppc-public-header .tph-name strong{font-size:16px;font-weight:700;color:#fff;line-height:1.6}
+.tppc-public-header .tph-name span{font-size:13px;color:#d0f3e5;line-height:1.6}
+.tppc-public-header nav{display:flex;gap:4px;flex-wrap:wrap;margin-inline-start:auto}
+.tppc-public-header nav a{color:#d0f3e5;text-decoration:none;font-size:15px;padding:8px 13px;border-radius:8px;line-height:1.6}
+.tppc-public-header nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+.tppc-public-header nav a[aria-current=page]{background:rgba(114,199,169,.18);color:#fff;font-weight:700}
+.tppc-public-header .tph-staff{display:inline-flex;align-items:center;gap:8px;color:#102b2d;background:#72c7a9;border-radius:8px;padding:8px 15px;font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap;line-height:1.6}
+.tppc-public-header .tph-staff:hover{background:#9adbc3;color:#102b2d}
+.tppc-public-header a:focus-visible{outline:3px solid #9adbc3;outline-offset:2px}
+@media(max-width:760px){.tppc-public-header{padding:12px 14px;gap:12px;margin:12px 0 18px}.tppc-public-header .tph-logo{width:112px;height:50px}.tppc-public-header .tph-name strong{font-size:14px}.tppc-public-header .tph-name span{font-size:13px}.tppc-public-header .tph-staff{margin-inline-start:auto;padding:7px 12px;font-size:14px}.tppc-public-header nav{order:3;width:100%;margin:0;border-top:1px solid rgba(208,243,229,.18);padding-top:8px}.tppc-public-header nav a{font-size:14px;padding:7px 10px}}
+</style><header class="tppc-public-header" tal:attributes="dir python:'rtl' if rtl else 'ltr'">
+  <a class="tph-brand" tal:attributes="href string:${portal_url}/@@sample-request">
+    <span class="tph-logo"><img tal:attributes="src view/get_request_logo; alt title" /></span>
+    <span class="tph-name"><strong tal:content="title">Laboratory</strong><span tal:content="python:u'پرتال خدمات آزمایشگاه' if rtl else u'Laboratory services portal'">Services portal</span></span>
+  </a>
+  <nav tal:attributes="aria-label python:u'خدمات مشتریان' if rtl else u'Customer services'">
+    <tal:links repeat="link python:[('request', '@@sample-request', u'درخواست آزمون', u'Request a test'), ('feedback', '@@customer-feedback', u'شکایت و نظرسنجی', u'Feedback'), ('track', '@@track-request', u'پیگیری درخواست', u'Track a request')]">
+      <a tal:attributes="href python:portal_url + '/' + link[1]; aria-current python:'page' if link[0] == active else None" tal:content="python:link[2] if rtl else link[3]">Link</a>
+    </tal:links>
+  </nav>
+  <a class="tph-staff" tal:attributes="href string:${portal_url}/login"><i class="fas fa-right-to-bracket" aria-hidden="true"></i><span tal:replace="python:u'ورود کارکنان' if rtl else u'Staff sign in'">Staff sign in</span></a>
+</header></tal:header>
