@@ -16675,7 +16675,7 @@ msgstr "گذرواژه"
 
 #. TPPC settings interface translation
 msgid "label_pwreset_email"
-msgstr "ایمیل"
+msgstr "پست الکترونیک"
 
 #. TPPC settings interface translation
 msgid "label_pwreset_username"
@@ -17267,28 +17267,34 @@ msgid "you_are_now_logged_in"
 msgstr "خوش آمدید! با موفقیت وارد شدید."
 
 msgid "heading_login_form_help"
-msgstr "مشکل در ورود؟"
+msgstr "راهنمای ورود و بازیابی حساب"
 
 msgid "help_pwreset_username"
-msgstr "نام کاربری یا ایمیل خود را وارد کنید تا پیوند بازیابی گذرواژه برایتان ارسال شود."
+msgstr "نام کاربری یا ایمیل حساب را وارد کنید تا پیوند بازنشانی گذرواژه برایتان ارسال شود."
 
 msgid "help_pwreset_email"
-msgstr "ایمیل خود را وارد کنید تا نام کاربری‌تان برایتان ارسال شود."
+msgstr "ایمیل حساب را وارد کنید تا نام کاربری برایتان ارسال شود."
 
 msgid "button_pwreset_reset_password"
-msgstr "بازیابی گذرواژه"
+msgstr "ارسال پیوند بازنشانی گذرواژه"
 
 msgid "button_pwreset_get_username"
-msgstr "دریافت نام کاربری"
+msgstr "ارسال نام کاربری"
 
 msgid "need_more_help"
-msgstr "هنوز مشکل دارید؟"
+msgstr "به راهنمایی بیشتری نیاز دارید؟"
 
 msgid "contact_an_admin"
-msgstr "با مدیر سامانه تماس بگیرید."
+msgstr "تماس با مدیر سامانه"
 
 msgid "go_to_login"
 msgstr "بازگشت به"
 
 msgid "to_login_view"
 msgstr "صفحهٔ ورود"
+
+msgid "statusmessage_pwreset_password_mail_sent"
+msgstr "اگر حسابی با این مشخصات وجود داشته باشد، راهنمای بازنشانی گذرواژه ارسال می‌شود."
+
+msgid "statusmessage_pwreset_username_mail_sent"
+msgstr "اگر ایمیل با یک حساب مطابقت داشته باشد، نام کاربری ارسال می‌شود."
