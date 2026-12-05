@@ -21,6 +21,7 @@
 from bika.lims import api
 from bika.lims import senaiteMessageFactory as _
 from bika.lims.api.security import check_permission
+from bika.lims.utils import t as translate
 from bika.lims.interfaces import IClient
 from plone.app.layout.viewlets.common import PathBarViewlet as Base
 from Products.CMFCore.permissions import View
@@ -75,7 +76,8 @@ class PathBarViewlet(Base):
             # the portal type
             pt_title = self.get_portal_type_title(obj)
             if pt_title:
-                title = "{} ({})".format(title, _(pt_title))
+                title = u"{} ({})".format(
+                    api.safe_unicode(title), translate(_(pt_title)))
         return title
 
     def get_obj_url(self, obj):

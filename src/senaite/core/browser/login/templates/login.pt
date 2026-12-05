@@ -109,7 +109,7 @@
           <div class="tppc-login-grid">
             <div class="tppc-login-identity" i18n:domain="senaite.core">
               <img alt="" class="tppc-login-photo" tal:attributes="src string:${portal_url}/++plone++senaite.core.static/login-laboratory.png" />
-              <p>LIMS</p>
+              <p>سامانهٔ مدیریت آزمایشگاه</p>
               <h2 i18n:translate="">آزمایشگاه پتروشیمی تندیس پارس</h2>
             </div>
             <div id="login-form">
