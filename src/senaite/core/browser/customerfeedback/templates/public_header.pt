@@ -11,10 +11,8 @@
 .tppc-public-header nav a{color:#d0f3e5;text-decoration:none;font-size:15px;padding:8px 13px;border-radius:8px;line-height:1.6}
 .tppc-public-header nav a:hover{background:rgba(255,255,255,.08);color:#fff}
 .tppc-public-header nav a[aria-current=page]{background:rgba(114,199,169,.18);color:#fff;font-weight:700}
-.tppc-public-header .tph-staff{display:inline-flex;align-items:center;gap:8px;color:#102b2d;background:#72c7a9;border-radius:8px;padding:8px 15px;font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap;line-height:1.6}
-.tppc-public-header .tph-staff:hover{background:#9adbc3;color:#102b2d}
 .tppc-public-header a:focus-visible{outline:3px solid #9adbc3;outline-offset:2px}
-@media(max-width:760px){.tppc-public-header{padding:12px 14px;gap:12px;margin:12px 0 18px}.tppc-public-header .tph-logo{width:112px;height:50px}.tppc-public-header .tph-name strong{font-size:14px}.tppc-public-header .tph-name span{font-size:13px}.tppc-public-header .tph-staff{margin-inline-start:auto;padding:7px 12px;font-size:14px}.tppc-public-header nav{order:3;width:100%;margin:0;border-top:1px solid rgba(208,243,229,.18);padding-top:8px}.tppc-public-header nav a{font-size:14px;padding:7px 10px}}
+@media(max-width:760px){.tppc-public-header{padding:12px 14px;gap:12px;margin:12px 0 18px}.tppc-public-header .tph-logo{width:112px;height:50px}.tppc-public-header .tph-name strong{font-size:14px}.tppc-public-header .tph-name span{font-size:13px}.tppc-public-header nav{order:3;width:100%;margin:0;border-top:1px solid rgba(208,243,229,.18);padding-top:8px}.tppc-public-header nav a{font-size:14px;padding:7px 10px}}
 </style><header class="tppc-public-header" tal:attributes="dir python:'rtl' if rtl else 'ltr'">
   <a class="tph-brand" tal:attributes="href string:${portal_url}/@@sample-request">
     <span class="tph-logo"><img tal:attributes="src view/get_request_logo; alt title" /></span>
@@ -25,5 +23,4 @@
       <a tal:attributes="href python:portal_url + '/' + link[1]; aria-current python:'page' if link[0] == active else None" tal:content="python:link[2] if rtl else link[3]">Link</a>
     </tal:links>
   </nav>
-  <a class="tph-staff" tal:attributes="href string:${portal_url}/login"><i class="fas fa-right-to-bracket" aria-hidden="true"></i><span tal:replace="python:u'ورود کارکنان' if rtl else u'Staff sign in'">Staff sign in</span></a>
 </header></tal:header>
