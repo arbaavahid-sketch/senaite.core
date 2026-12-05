@@ -77,7 +77,8 @@ class PathBarViewlet(Base):
             pt_title = self.get_portal_type_title(obj)
             if pt_title:
                 title = u"{} ({})".format(
-                    api.safe_unicode(title), translate(_(pt_title)))
+                    api.safe_unicode(title),
+                    api.safe_unicode(translate(_(pt_title))))
         return title
 
     def get_obj_url(self, obj):
