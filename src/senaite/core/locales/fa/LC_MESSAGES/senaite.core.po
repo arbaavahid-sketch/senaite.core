@@ -5269,7 +5269,7 @@ msgstr "آزمون مجدد"
 
 #: senaite/core/browser/worksheets/worksheet/analyses_listing.py:96
 msgid "Retested"
-msgstr "Retested"
+msgstr "آزمون مجدد"
 
 #: senaite/core/profiles/default/workflows/senaite_analysis_workflow/definition.xml
 #: senaite/core/profiles/default/workflows/senaite_duplicateanalysis_workflow/definition.xml
@@ -19079,3 +19079,33 @@ msgstr "نمایش یا پنهان‌کردن فیلتر ستون"
 
 msgid "Reset column visibility and order to the defaults"
 msgstr "بازگرداندن نمایش و ترتیب پیش‌فرض ستون‌ها"
+
+msgid "Add a remark..."
+msgstr "اظهارنظر خود را بنویسید…"
+
+msgid "No remarks yet"
+msgstr "هنوز اظهارنظری ثبت نشده است"
+
+msgid "edited"
+msgstr "ویرایش‌شده"
+
+msgid "Delete this remark?"
+msgstr "این اظهارنظر حذف شود؟"
+
+msgid "deleted by {user} at {time}"
+msgstr "حذف‌شده توسط {user} در {time}"
+
+msgid "Show history"
+msgstr "نمایش تاریخچه"
+
+msgid "Hide history"
+msgstr "پنهان کردن تاریخچه"
+
+msgid "Newest first"
+msgstr "جدیدترین اول"
+
+msgid "Oldest first"
+msgstr "قدیمی‌ترین اول"
+
+msgid "original"
+msgstr "نسخهٔ اصلی"

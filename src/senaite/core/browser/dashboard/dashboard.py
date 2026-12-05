@@ -342,6 +342,13 @@ class DashboardView(BrowserView):
     def get_current_timezone(self):
         return self.get_current_datetime().tzinfo.zone
 
+    def get_timezone_label(self):
+        """Readable timezone caption shown under the dashboard clock"""
+        zone = self.get_current_timezone()
+        if self.is_farsi() and zone in ("Asia/Tehran", "Iran"):
+            return u"به وقت تهران"
+        return zone
+
     # --- Status cards ---
 
     def get_status_cards(self):

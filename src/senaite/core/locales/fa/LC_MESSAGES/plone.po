@@ -16675,7 +16675,7 @@ msgstr "گذرواژه"
 
 #. TPPC settings interface translation
 msgid "label_pwreset_email"
-msgstr "پست الکترونیک"
+msgstr "ایمیل"
 
 #. TPPC settings interface translation
 msgid "label_pwreset_username"
@@ -17256,3 +17256,39 @@ msgstr "کاربران و گروه‌ها (IUserGroupsSettingsSchema)"
 #. TPPC settings second-pass translation
 msgid "IWorksheetViewRegistry"
 msgstr "نمای کاربرگ (IWorksheetViewRegistry)"
+
+msgid "Login failed. Both login name and password are case sensitive, check that caps lock is not enabled."
+msgstr "ورود ناموفق بود. نام کاربری یا گذرواژه نادرست است؛ به حروف کوچک و بزرگ دقت کنید و مطمئن شوید Caps Lock روشن نیست."
+
+msgid "Login failed. Both email address and password are case sensitive, check that caps lock is not enabled."
+msgstr "ورود ناموفق بود. ایمیل یا گذرواژه نادرست است؛ به حروف کوچک و بزرگ دقت کنید و مطمئن شوید Caps Lock روشن نیست."
+
+msgid "you_are_now_logged_in"
+msgstr "خوش آمدید! با موفقیت وارد شدید."
+
+msgid "heading_login_form_help"
+msgstr "مشکل در ورود؟"
+
+msgid "help_pwreset_username"
+msgstr "نام کاربری یا ایمیل خود را وارد کنید تا پیوند بازیابی گذرواژه برایتان ارسال شود."
+
+msgid "help_pwreset_email"
+msgstr "ایمیل خود را وارد کنید تا نام کاربری‌تان برایتان ارسال شود."
+
+msgid "button_pwreset_reset_password"
+msgstr "بازیابی گذرواژه"
+
+msgid "button_pwreset_get_username"
+msgstr "دریافت نام کاربری"
+
+msgid "need_more_help"
+msgstr "هنوز مشکل دارید؟"
+
+msgid "contact_an_admin"
+msgstr "با مدیر سامانه تماس بگیرید."
+
+msgid "go_to_login"
+msgstr "بازگشت به"
+
+msgid "to_login_view"
+msgstr "صفحهٔ ورود"
