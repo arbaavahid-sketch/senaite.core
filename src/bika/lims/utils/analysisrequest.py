@@ -110,7 +110,7 @@ DUPLICATE_SKIP_FIELDS = [
 
 def create_analysisrequest(client, request, values, analyses=None,
                            results_ranges=None, prices=None,
-                           skip_snapshots=False):
+                           skip_snapshots=False, sample_id=None):
     """Creates a new AnalysisRequest (a Sample) object
     :param client: The container where the Sample will be created
     :param request: The current Http Request object
@@ -121,6 +121,7 @@ def create_analysisrequest(client, request, values, analyses=None,
         from the Specification object defined in values["Specification"]
     :param prices: Mapping of AnalysisService UID -> price. If not set, prices
         are read from the associated analysis service.
+    :param sample_id: Optional reserved final ID for a converted request.
     :param skip_snapshots: When True, no auditlog snapshot is taken during
         the creation run. Snapshots are paused before `_processForm` and
         resumed before this function returns, so the new sample is in a
@@ -240,7 +241,7 @@ def create_analysisrequest(client, request, values, analyses=None,
                                 trigger_events=trigger_events,
                                 action=action)
 
-    renameAfterCreation(ar)
+    renameAfterCreation(ar, new_id=sample_id)
     # AT only
     ar.unmarkCreationFlag()
     # unmark the sample as temporary

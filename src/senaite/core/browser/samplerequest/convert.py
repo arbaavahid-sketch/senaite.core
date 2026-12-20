@@ -242,21 +242,10 @@ class ConvertToSampleView(BrowserView):
                     "SampleType": sampletype_uid,
                 }
                 ar = create_analysisrequest(
-                    client, self.request, values, service_uids)
+                    client, self.request, values, service_uids,
+                    sample_id=new_id)
                 self._set_creator(ar, creator_id)
                 ar.tracking_code = tracking_code
-                ar_id = api.get_id(ar)
-                parent = api.get_parent(ar)
-                if ar_id != new_id:
-                    transaction.savepoint(optimistic=True)
-                    # Drain creation jobs while the old paths still exist.
-                    # Remove the entire subtree, including UID references,
-                    # before rename can invalidate queued object paths.
-                    processQueue()
-                    api.uncatalog_object(ar, recursive=True)
-                    processQueue()
-                    parent.manage_renameObject(ar_id, new_id)
-                    ar = parent[new_id]
                 if api.get_id(ar) != new_id:
                     raise ValueError("Sample ID does not match request")
                 # Walk contained objects, not getAnalyses() (catalog-backed).

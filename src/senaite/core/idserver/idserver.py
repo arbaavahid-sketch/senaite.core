@@ -636,22 +636,20 @@ def generateUniqueId(context, **kw):
     return normalized_id
 
 
-def renameAfterCreation(obj):
+def renameAfterCreation(obj, new_id=None):
     """Rename the content after it was created/added
     """
     # Can't rename without a subtransaction commit when using portal_factory
     transaction.savepoint(optimistic=True)
 
-    # The id returned should be normalized already
-    new_id = None
-
-    # Checking if an adapter exists for this content type. If yes, we will
-    # get new_id from adapter.
-    for name, adapter in getAdapters((obj, ), IIdServer):
-        if new_id:
-            logger.warn(('More than one ID Generator Adapter found for'
-                         'content type -> %s') % obj.portal_type)
-        new_id = adapter.generate_id(obj.portal_type)
+    # A caller may supply an already normalized, reserved ID.
+    if new_id is None:
+        # Otherwise obtain the ID from the configured generator.
+        for name, adapter in getAdapters((obj, ), IIdServer):
+            if new_id:
+                logger.warn(('More than one ID Generator Adapter found for'
+                             'content type -> %s') % obj.portal_type)
+            new_id = adapter.generate_id(obj.portal_type)
     if not new_id:
         new_id = generateUniqueId(obj)
 
