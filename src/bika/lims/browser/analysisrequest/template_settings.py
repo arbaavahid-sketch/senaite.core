@@ -120,8 +120,50 @@ def logo_upload(upload):
     return 'data:image/png;base64,'+base64.b64encode(output.getvalue()).decode('ascii')
 
 
-def render(data,number,date,default_render):
+def formal_table_columns(markup):
+    """Use physical column order for the standard Persian invoice tables."""
     from lxml import html
+
+    tree = html.fragment_fromstring(markup, create_parent='div')
+    formal = './/*[contains(concat(" ",normalize-space(@class)," ")," formal ")]'
+    for table in tree.xpath(formal + '//table'):
+        rows = table.xpath('./tr|./thead/tr|./tbody/tr|./tfoot/tr')
+        total_rows = [row for row in rows if len(row) == 2
+                      and any('money' in cell.get('class', '').split() for cell in row)
+                      and any(u'جمع کل' in cell.text_content() for cell in row)]
+        parties = any(u'مشخصات فروشنده' in row.text_content()
+                      or u'مشخصات خریدار' in row.text_content() for row in rows)
+        if not (total_rows or parties or 'header' in table.get('class', '').split()):
+            continue
+
+        # Preserve explicitly left-to-right custom tables. Standard templates
+        # declare cells in Persian reading order, with the first cell on the right.
+        direction = dict(part.split(':', 1) for part in table.get('style', '').split(';')
+                         if ':' in part).get('direction', table.get('dir', 'rtl'))
+        table.set('dir', 'ltr')
+        table.set('style', table.get('style', '') + ';direction:ltr;table-layout:fixed')
+        for row in rows:
+            cells = list(row)
+            if direction.strip().lower() != 'ltr':
+                for cell in reversed(cells):
+                    row.append(cell)
+            for cell in cells:
+                if 'money' not in cell.get('class', '').split():
+                    cell.set('dir', 'rtl')
+                    cell.set('style', cell.get('style', '') + ';direction:rtl')
+
+        for row in total_rows:
+            amount = next(cell for cell in row if 'money' in cell.get('class', '').split())
+            label = next(cell for cell in row if cell is not amount)
+            row.insert(0, amount)
+            amount.set('dir', 'ltr')
+            amount.set('style', 'width:20%;direction:ltr;text-align:center')
+            label.set('style', 'width:80%;direction:rtl;text-align:right')
+
+    return u''.join(html.tostring(node, encoding='unicode') for node in tree)
+
+
+def render(data,number,date,default_render):
     settings=data.get('template_settings',{})
     from . import stamp
     if not settings:return stamp.decorate(default_render(data,number,date),data,'')
@@ -140,21 +182,7 @@ def render(data,number,date,default_render):
         # Use physical LTR column order: old PDF engines ignore RTL table flow.
         # Amount stays left; Persian descriptions retain RTL text on the right.
         vals['items_table']=u'<table class="invoice-items" dir="ltr" style="direction:ltr;table-layout:fixed"><colgroup><col style="width:20%%"/><col style="width:80%%"/></colgroup><thead><tr><th dir="rtl" style="direction:rtl;text-align:center">مبلغ (%s)</th><th dir="rtl" style="direction:rtl;text-align:right">شرح خدمات</th></tr></thead><tbody>%s</tbody></table>' % (billing.h(unit),u''.join(u'<tr><td class="num" dir="ltr" style="direction:ltr;text-align:center">%s</td><td dir="rtl" style="direction:rtl;text-align:right">%s</td></tr>' % (billing.money(p),billing.h(t)) for t,p in data['items']))
-        result=custom_html(settings['html'],vals)
-        # Keep totals aligned even for formal templates frozen in old invoices.
-        tree=html.fragment_fromstring(result,create_parent='div')
-        for row in tree.xpath('.//*[contains(concat(" ",normalize-space(@class)," ")," formal ")]//tr'):
-            if len(row)!=2 or row[0].tag!='th' or row[1].tag!='td':continue
-            if u'جمع کل' not in row[0].text_content() or 'money' not in row[1].get('class','').split():continue
-            table=row.getparent()
-            while table is not None and table.tag!='table':table=table.getparent()
-            if table is None:continue
-            table.set('dir','ltr');table.set('style',table.get('style','')+';direction:ltr;table-layout:fixed')
-            label,amount=row[0],row[1]
-            row.remove(label);row.append(label)
-            amount.set('style','width:20%;direction:ltr;text-align:center')
-            label.set('style','width:80%;direction:rtl;text-align:right')
-        result=u''.join(html.tostring(node,encoding='unicode') for node in tree)
+        result=formal_table_columns(custom_html(settings['html'],vals))
     else:result=default_render(copy,number,date)
     color=settings.get('color','#174c69')
     result=stamp.decorate(result,data,settings.get('html',''))
