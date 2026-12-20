@@ -21,6 +21,8 @@ from plone.protect import CheckAuthenticator, PostOnly
 
 from bika.lims import api
 from bika.lims.utils.analysisrequest import create_analysisrequest
+from senaite.core.catalog import ANALYSIS_CATALOG
+from senaite.core.catalog import SAMPLE_CATALOG
 from senaite.core.catalog import SETUP_CATALOG
 from senaite.core.permissions import AddAnalysisRequest
 
@@ -252,6 +254,7 @@ class ConvertToSampleView(BrowserView):
                 # Finish indexing here so failures roll back conversion too.
                 api.catalog_object(ar, recursive=True)
                 processQueue()
+                self._verify_sample_catalog(ar)
                 sample_id = api.get_id(ar)
                 # Link back and move the request forward (received -> in_progress).
                 self.context.created_sample_id = sample_id
@@ -268,6 +271,30 @@ class ConvertToSampleView(BrowserView):
             self.created = ""
             self.created_url = ""
             self.error = self.labels["err_conversion"]
+
+    def _verify_sample_catalog(self, sample):
+        """Reject incomplete indexing before committing the conversion."""
+        uid = api.get_uid(sample)
+        catalog = api.get_tool(SAMPLE_CATALOG)
+        # This is an internal integrity check running under the system user.
+        # A filtered query could hide a valid entry or an obsolete duplicate.
+        entries = catalog.unrestrictedSearchResults(UID=uid)
+        if (len(entries) != 1
+                or entries[0].getPath() != api.get_path(sample)
+                or entries[0].Title != api.get_id(sample)
+                or api.get_uid(entries[0].getObject()) != uid):
+            raise ValueError("Sample catalog entry does not match the sample")
+
+        # A newly converted sample has its analyses directly inside it.
+        expected = sorted((api.get_uid(an), api.get_path(an))
+                          for an in sample.objectValues("Analysis"))
+        analyses = api.get_tool(ANALYSIS_CATALOG)
+        indexed = analyses.unrestrictedSearchResults(
+            portal_type="Analysis", getAncestorsUIDs=uid)
+        actual = sorted((api.get_uid(brain.getObject()), brain.getPath())
+                        for brain in indexed)
+        if actual != expected:
+            raise ValueError("Analysis catalog does not match the sample")
 
     def _set_creator(self, obj, userid):
         """Record the logged-in staff member as the sample's creator/owner,
