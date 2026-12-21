@@ -37,6 +37,43 @@ def linked_sample(obj):
     return sample
 
 
+def can_download_proforma(obj, amount):
+    return (amount > 0 and not getattr(obj, "created_sample_uid", None)
+            and not getattr(obj, "created_sample_id", None))
+
+
+def download_proforma(obj, amount, response):
+    from DateTime import DateTime
+    from bika.lims.browser.analysisrequest import billing, template_settings
+
+    settings = template_settings.read()
+    # A saved invoice template may contain a fixed final invoice title.
+    settings.pop("html", None)
+    issuer, contact = billing.issuer_info()
+    data = dict(
+        request_quote=True,
+        source="request",
+        currency="IRR",
+        issuer=issuer,
+        issuer_contact=contact,
+        logo=billing.logo_data(),
+        client=(getattr(obj, "client_name", "") or
+                getattr(obj, "contact_name", "") or u"—"),
+        sample=getattr(obj, "tracking_code", "") or api.get_id(obj),
+        items=[(getattr(obj, "requested_tests", "") or
+                u"خدمات آزمایشگاهی", str(amount))],
+        total=str(amount),
+        note=u"وضعیت پرداخت: پرداخت‌شده" if getattr(obj, "payment_paid", False) else u"",
+        template_settings=settings,
+        payment_account=billing.PAYMENT_ACCOUNT,
+    )
+    pdf = billing.pdf_bytes(data, date=DateTime().Date())
+    response.setHeader("Content-Type", "application/pdf")
+    response.setHeader("Content-Disposition", 'attachment; filename="proforma.pdf"')
+    response.setHeader("Content-Length", str(len(pdf)))
+    return pdf
+
+
 def detail(obj, amount, paid, ref, token):
     base = h(api.get_url(api.get_portal()))
     sample = linked_sample(obj)
@@ -46,6 +83,8 @@ def detail(obj, amount, paid, ref, token):
     invoice = u''
     if sample is not None and api.security.check_permission('senaite.core: Manage Invoices',sample):
         invoice = u'<a class="button" href="%s/invoice">مشاهده و اصلاح فاکتور</a>' % h(api.get_url(sample))
+    elif can_download_proforma(obj, amount):
+        invoice = u'<a class="button" href="%s/@@set-payment?download=proforma">دانلود PDF پیش‌فاکتور</a>' % h(api.get_url(obj))
     message = u'مبلغ این درخواست پرداخت شده و قابل تغییر نیست.' if paid else u'مبلغ را به ریال وارد کنید. ذخیرهٔ مبلغ شما را به فهرست پرداخت‌ها برمی‌گرداند.'
     body=u'''<div class="top"><div><div class="brand">آزمایشگاه تندیس پارس · امور مالی</div><h1>مدیریت پرداخت درخواست</h1><p class="muted">مبلغ، وضعیت پرداخت و فاکتور مرتبط در یک پرونده</p></div><a class="button" href="%s/@@payments">بازگشت به پرداخت‌ها</a></div>
     <div class="split"><section class="panel"><h2>مبلغ قابل پرداخت</h2><p class="muted">%s</p><form method="post">

@@ -57,6 +57,7 @@ class TemplateEditor(BrowserView):
 
     def make_preview(self,values):
         data=dict(issuer=u'آزمایشگاه نمونه',issuer_contact=u'مشخصات تماس',client=u'مشتری نمونه (پیش‌نمایش)',sample='SAMPLE-001',currency='IRR',source='request',items=[(u'خدمات آزمون نمونه','150000000')],total='150000000',note='',description='',logo=billing.logo_data(),template_settings=values)
+        data['payment_account'] = billing.PAYMENT_ACCOUNT
         return u'<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><body>'+billing.render(data,'PREVIEW-001','2026-11-07')+u'</body></html>'
 
     def content(self):

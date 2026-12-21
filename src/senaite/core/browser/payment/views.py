@@ -136,6 +136,9 @@ class SetPaymentView(BrowserView):
             return _page(u"دسترسی ندارید",
                          u"<p>این بخش فقط برای مدیر است.</p>",
                          color="#d33").encode("utf-8")
+        if (self.request.get("REQUEST_METHOD", "GET") == "GET"
+                and self.request.form.get("download") == "proforma"):
+            return self._download_proforma(obj)
         saved = False
         notified = False
         if self.request.get("REQUEST_METHOD") == "POST":
@@ -176,6 +179,22 @@ class SetPaymentView(BrowserView):
         body = detail(obj,amount,paid,ref,createToken())
         self.request.response.setHeader('Content-Type','text/html; charset=utf-8')
         return _page(u'مدیریت پرداخت درخواست',body).encode('utf-8')
+
+    def _download_proforma(self, obj):
+        from .presentation import can_download_proforma, download_proforma
+
+        response = self.request.response
+        response.setHeader("Cache-Control", "no-store")
+        amount = int(getattr(obj, "payment_amount", 0) or 0)
+        if not can_download_proforma(obj, amount):
+            response.setStatus(409)
+            response.setHeader("Content-Type", "text/html; charset=utf-8")
+            return _page(
+                u"پیش‌فاکتور در دسترس نیست",
+                u"<p>دانلود پیش‌فاکتور پیش از تبدیل، پس از ثبت مبلغ درخواست در دسترس است.</p>",
+            ).encode("utf-8")
+
+        return download_proforma(obj, amount, response)
 
     def _notify_customer(self, obj, amount):
         """Email the customer that a payable amount was set, with a pay link."""

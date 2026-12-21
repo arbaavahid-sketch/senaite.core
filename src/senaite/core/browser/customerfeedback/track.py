@@ -15,6 +15,9 @@ from bika.lims.api import safe_unicode
 from .common import PublicCustomerMixin
 from senaite.core.browser.publicforms import text, InvalidInput, RateLimiter
 from ZODB.POSException import ConflictError
+from six.moves.urllib.parse import urlencode
+from senaite.core.browser.payment.presentation import can_download_proforma
+from senaite.core.browser.payment.presentation import download_proforma
 from senaite.core.browser.payment import zarinpal
 
 TRACK_LIMITER = RateLimiter()
@@ -56,6 +59,9 @@ LABELS = {
         "st_published": u"گزارش صادر شد",
         "not_found": u"درخواستی با این شمارهٔ پیگیری و نام مشتری یافت نشد.",
         "submit_link": u"ثبت درخواست جدید",
+        "proforma": u"دانلود PDF پیش‌فاکتور",
+        "private_link": u"برای دسترسی به پیش‌فاکتور و گزینه‌های پرداخت، از لینک خصوصی پیگیری یا کد داخل آن استفاده کنید.",
+        "proforma_unavailable": u"پیش‌فاکتور برای این درخواست در دسترس نیست.",
     },
     "en": {
         "title": u"Track your request",
@@ -77,6 +83,9 @@ LABELS = {
         "st_published": u"Report issued",
         "not_found": u"No request found for this tracking number and client name.",
         "submit_link": u"Submit a new request",
+        "proforma": u"Download pro forma invoice (PDF)",
+        "private_link": u"Use the private tracking link or its access code to access the pro forma invoice and payment options.",
+        "proforma_unavailable": u"The pro forma invoice is unavailable for this request.",
     },
 }
 
@@ -94,6 +103,7 @@ class TrackRequestView(PublicCustomerMixin, BrowserView):
         self.tracking_id = self.client_name = self.token = u''
         self.request.response.setHeader('Cache-Control', 'no-store, private')
         self.request.response.setHeader('Pragma', 'no-cache')
+        self.request.response.setHeader('Referrer-Policy', 'no-referrer')
         try:
             self.tracking_id = text(self.request.get('tracking'), 128)
             self.client_name = text(self.request.get('client_name'), 512)
@@ -111,10 +121,23 @@ class TrackRequestView(PublicCustomerMixin, BrowserView):
                 self.request.response.setHeader('Retry-After', '600')
                 self.error = u'تعداد پیگیری‌ها زیاد است؛ ده دقیقه بعد دوباره تلاش کنید.' if self.lang == 'fa' else u'Too many lookups. Please try again in ten minutes.'
                 return self.template()
-        if self.token:
-            # Direct link: the unguessable token is the credential, no name
-            # needed. This is the link the lab emails to the customer.
-            self._lookup_by_token()
+        if self.request.get('download') == 'proforma':
+            if self.token and self.request.get('REQUEST_METHOD', 'GET') == 'GET':
+                obj = self._find_by_token()
+                if obj is not None:
+                    with api.security.as_privileged_user():
+                        amount = self._payment_amount(obj)
+                        if api.get_portal_type(obj) == 'SampleRequest' and can_download_proforma(obj, amount):
+                            return download_proforma(obj, amount, self.request.response)
+            self.request.response.setStatus(404)
+            self.error = self.labels['proforma_unavailable']
+        elif self.token:
+            obj = self._find_by_token()
+            if obj is None:
+                self.not_found = True
+            else:
+                with api.security.as_privileged_user():
+                    self.result = self._to_result(obj)
         elif self.request.get("track"):
             self._lookup()
         return self.template()
@@ -126,7 +149,7 @@ class TrackRequestView(PublicCustomerMixin, BrowserView):
             if container is not None:
                 yield container
 
-    def _lookup_by_token(self):
+    def _find_by_token(self):
         try:
             with api.security.as_privileged_user():
                 setup = api.get_senaite_setup()
@@ -137,13 +160,11 @@ class TrackRequestView(PublicCustomerMixin, BrowserView):
                         stored = safe_unicode(
                             getattr(obj, "access_token", "") or "").strip()
                         if stored and stored == safe_unicode(self.token):
-                            self.result = self._to_result(obj)
-                            return
-                self.not_found = True
+                            return obj
         except ConflictError:
             raise
         except Exception:
-            self.not_found = True
+            return None
 
     def _lang(self):
         try:
@@ -171,6 +192,7 @@ class TrackRequestView(PublicCustomerMixin, BrowserView):
                         stored = safe_unicode(
                             getattr(obj, "access_token", "") or "").strip()
                         if stored and stored == key:
+                            self.token = stored
                             self.result = self._to_result(obj)
                             return
                 # Otherwise, match the tracking code (attribute) or the object
@@ -246,6 +268,12 @@ class TrackRequestView(PublicCustomerMixin, BrowserView):
             pass
         return api.get_review_status(sample) in ("published", "dispatched")
 
+    def _payment_amount(self, obj):
+        try:
+            return int(getattr(obj, "payment_amount", 0) or 0)
+        except (ValueError, TypeError, OverflowError):
+            return 0
+
     def _to_result(self, obj):
         pt = api.get_portal_type(obj)
         state = api.get_review_status(obj)
@@ -289,16 +317,20 @@ class TrackRequestView(PublicCustomerMixin, BrowserView):
                                     else u"Sample received")
 
         # payment info (online Zarinpal payment for sample-requests)
-        try:
-            pay_amount = int(getattr(obj, "payment_amount", 0) or 0)
-        except (ValueError, TypeError, OverflowError):
-            pay_amount = 0
+        pay_amount = self._payment_amount(obj)
         pay_paid = bool(getattr(obj, "payment_paid", False))
-        token = safe_unicode(getattr(obj, "access_token", "") or "")
+        token = safe_unicode(getattr(obj, "access_token", "") or "").strip()
+        private_access = bool(token and self.token == token)
+        proforma_available = pt == "SampleRequest" and bool(token) and can_download_proforma(obj, pay_amount)
+        pay_available = bool(token and pay_amount >= 1000 and not pay_paid and zarinpal.is_configured())
         pay_url = u""
-        if pay_amount >= 1000 and not pay_paid and token and zarinpal.is_configured():
+        proforma_url = u""
+        if private_access and pay_available:
             pay_url = u"%s/@@pay?token=%s" % (
                 api.get_url(api.get_portal()), token)
+        if private_access and proforma_available:
+            query = urlencode({"token": token.encode("utf-8"), "download": "proforma"})
+            proforma_url = u"%s/@@track-request?%s" % (api.get_url(api.get_portal()), query)
 
         return {
             "type": TYPE_LABELS.get(pt, {}).get(self.lang, pt),
@@ -313,4 +345,7 @@ class TrackRequestView(PublicCustomerMixin, BrowserView):
             "pay_paid": pay_paid,
             "pay_ref": safe_unicode(getattr(obj, "payment_ref", "") or ""),
             "pay_url": pay_url,
+            "proforma_url": proforma_url,
+            "private_link_required": not private_access and (proforma_available or pay_available),
+            "pay_available": pay_available,
         }
