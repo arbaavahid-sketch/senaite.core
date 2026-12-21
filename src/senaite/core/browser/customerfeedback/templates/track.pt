@@ -14,6 +14,7 @@
 <div tal:condition="r/pay_url" class="cc-payment"><p><strong tal:content="python:u'مبلغ قابل پرداخت: ' if rtl else 'Amount due: '"/><span dir="ltr" tal:content="r/pay_amount_fmt"></span> <span tal:content="python:u'ریال' if rtl else 'IRR'"></span></p><a class="btn btn-primary" tal:attributes="href r/pay_url" tal:content="python:u'پرداخت آنلاین' if rtl else 'Pay online'"/></div>
 <div tal:condition="python:r['pay_amount'] &gt;= 1000 and not r['pay_paid'] and not r['pay_available']" class="cc-notice" tal:content="python:u'برای هماهنگی پرداخت هزینه با آزمایشگاه تماس بگیرید.' if rtl else 'Please contact the laboratory to arrange payment.'"></div>
 <div tal:condition="r/proforma_url" class="cc-actions"><a class="btn btn-outline-primary" rel="noreferrer" tal:attributes="href r/proforma_url" tal:content="L/proforma"/></div>
+<div tal:condition="r/proforma_separate" class="cc-notice" tal:content="L/proforma_separate"></div>
 <div tal:condition="r/private_link_required" class="cc-notice" tal:content="L/private_link"></div>
 </section>
 <div class="cc-layout"><section class="cc-card"><h2 tal:content="python:u'اطلاعات پیگیری' if rtl else 'Tracking details'"/>

@@ -38,8 +38,13 @@ def linked_sample(obj):
 
 
 def can_download_proforma(obj, amount):
-    return (amount > 0 and not getattr(obj, "created_sample_uid", None)
-            and not getattr(obj, "created_sample_id", None))
+    return bool(getattr(obj, "proforma_line", None)) or (
+        amount > 0 and not getattr(obj, "created_sample_uid", None)
+        and not getattr(obj, "created_sample_id", None))
+
+
+def proforma_total(line):
+    return line["quantity"] * (line["unit_price"] - line["unit_discount"])
 
 
 def download_proforma(obj, amount, response):
@@ -71,6 +76,12 @@ def download_proforma(obj, amount, response):
         payment_account=billing.PAYMENT_ACCOUNT,
     )
     data.update(("seller_" + field, value) for field, value in seller.items())
+    line = getattr(obj, "proforma_line", None)
+    if line:
+        data.update(
+            proforma_line=line, currency=u"تومان",
+            total=str(proforma_total(line)), note=u"",
+        )
     pdf = billing.pdf_bytes(data, number=request_number, date=DateTime().Date())
     response.setHeader("Content-Type", "application/pdf")
     response.setHeader("Content-Disposition", 'attachment; filename="proforma.pdf"')
@@ -87,7 +98,7 @@ def detail(obj, amount, paid, ref, token):
     invoice = u''
     if sample is not None and api.security.check_permission('senaite.core: Manage Invoices',sample):
         invoice = u'<a class="button" href="%s/invoice">مشاهده و اصلاح فاکتور</a>' % h(api.get_url(sample))
-    elif can_download_proforma(obj, amount):
+    elif can_download_proforma(obj, amount) and not getattr(obj, "proforma_line", None):
         invoice = u'<a class="button" href="%s/@@set-payment?download=proforma">دانلود PDF پیش‌فاکتور</a>' % h(api.get_url(obj))
     message = u'مبلغ این درخواست پرداخت شده و قابل تغییر نیست.' if paid else u'مبلغ را به ریال وارد کنید. ذخیرهٔ مبلغ شما را به فهرست پرداخت‌ها برمی‌گرداند.'
     body=u'''<div class="top"><div><div class="brand">آزمایشگاه تندیس پارس · امور مالی</div><h1>مدیریت پرداخت درخواست</h1><p class="muted">مبلغ، وضعیت پرداخت و فاکتور مرتبط در یک پرونده</p></div><a class="button" href="%s/@@payments">بازگشت به پرداخت‌ها</a></div>
@@ -102,7 +113,38 @@ def detail(obj, amount, paid, ref, token):
 
     from . import tariff
     quote=tariff.preview(obj)
-    return body+tariff_panel(quote,amount,paid,token)
+    return body+tariff_panel(quote,amount,paid,token)+proforma_panel(obj,quote,token)
+
+
+def proforma_panel(obj, quote, token):
+    line = getattr(obj, "proforma_line", None)
+    if line:
+        values = line
+    else:
+        tariff_amount = quote["amount"]
+        unit_price = ""
+        if tariff_amount and tariff_amount % 10 == 0 and len(quote["data"]["items"]) == 1:
+            unit_price = str(tariff_amount // 10)
+        values = dict(title=getattr(obj, "requested_tests", "") or u"خدمات آزمایشگاهی",
+                      quantity=1, unit_price=unit_price, unit_discount="0")
+
+    controls = u""
+    if line:
+        from bika.lims.browser.analysisrequest.billing import money
+        controls = u'<p class="success">جمع نهایی پیش‌فاکتور: <strong>%s تومان</strong></p><a class="button" href="%s/@@set-payment?download=proforma">دانلود PDF پیش‌فاکتور</a>' % (money(proforma_total(line)), h(api.get_url(obj)))
+        controls += u'<form method="post"><input type="hidden" name="_authenticator" value="%s"/><button name="payment_action" value="clear_proforma">حذف ردیف پیش‌فاکتور</button></form>' % h(token)
+
+    return u'''<section id="proforma" class="panel"><h2>پیش‌فاکتور تعداددار</h2>
+    <p class="muted">نرخ و تخفیف را برای هر آزمون به تومان وارد کنید. ذخیرهٔ این بخش فقط PDF پیش‌فاکتور را به‌روز می‌کند. فایل از لینک خصوصی پیگیری هم در دسترس مشتری است.</p>
+    <form method="post"><input type="hidden" name="_authenticator" value="%s"/>
+    <label for="proforma-title">شرح آزمون</label><input id="proforma-title" name="proforma_title" maxlength="2000" value="%s" required/>
+    <label for="proforma-quantity">تعداد</label><input id="proforma-quantity" name="proforma_quantity" inputmode="numeric" value="%s" required/>
+    <label for="proforma-price">نرخ واحد (تومان)</label><input id="proforma-price" name="proforma_unit_price" inputmode="numeric" value="%s" required/>
+    <label for="proforma-discount">تخفیف هر آزمون (تومان)</label><input id="proforma-discount" name="proforma_unit_discount" inputmode="numeric" value="%s"/>
+    <div class="actions"><button class="primary" name="payment_action" value="save_proforma">ذخیرهٔ پیش‌فاکتور</button></div>
+    </form><div class="actions">%s</div></section>''' % (
+        h(token), h(values["title"]), h(values["quantity"]), h(values["unit_price"]),
+        h(values["unit_discount"]) or "0", controls)
 
 
 def tariff_panel(quote,amount,paid,token):

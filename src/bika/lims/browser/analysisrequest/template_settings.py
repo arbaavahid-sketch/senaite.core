@@ -163,6 +163,22 @@ def formal_table_columns(markup):
     return u''.join(html.tostring(node, encoding='unicode') for node in tree)
 
 
+def proforma_items_table(line, total):
+    headers = (u'جمع پس از تخفیف (تومان)', u'تخفیف هر آزمون (تومان)',
+               u'نرخ واحد (تومان)', u'تعداد', u'شرح آزمون')
+    columns = u''.join(u'<col style="width:%s"/>' % width
+                       for width in ('18%', '19%', '16%', '8%', '39%'))
+    labels = u''.join(u'<th dir="rtl" style="text-align:center">%s</th>' % label
+                      for label in headers)
+    amounts = (total, line['unit_discount'], line['unit_price'], line['quantity'])
+    cells = u''.join(u'<td dir="ltr" style="direction:ltr;text-align:center">%s</td>' % billing.money(amount)
+                     for amount in amounts)
+    return (u'<table class="invoice-items" dir="ltr" style="direction:ltr;table-layout:fixed">'
+            u'<colgroup>%s</colgroup><thead><tr>%s</tr></thead><tbody><tr>%s'
+            u'<td dir="rtl" style="direction:rtl;text-align:right">%s</td>'
+            u'</tr></tbody></table>') % (columns, labels, cells, billing.h(line['title']))
+
+
 def render(data,number,date,default_render):
     settings=data.get('template_settings',{})
     from . import stamp
@@ -182,6 +198,8 @@ def render(data,number,date,default_render):
         # Use physical LTR column order: old PDF engines ignore RTL table flow.
         # Amount stays left; Persian descriptions retain RTL text on the right.
         vals['items_table']=u'<table class="invoice-items" dir="ltr" style="direction:ltr;table-layout:fixed"><colgroup><col style="width:20%%"/><col style="width:80%%"/></colgroup><thead><tr><th dir="rtl" style="direction:rtl;text-align:center">مبلغ (%s)</th><th dir="rtl" style="direction:rtl;text-align:right">شرح خدمات</th></tr></thead><tbody>%s</tbody></table>' % (billing.h(unit),u''.join(u'<tr><td class="num" dir="ltr" style="direction:ltr;text-align:center">%s</td><td dir="rtl" style="direction:rtl;text-align:right">%s</td></tr>' % (billing.money(p),billing.h(t)) for t,p in data['items']))
+        if data.get('proforma_line'):
+            vals['items_table'] = proforma_items_table(data['proforma_line'], data['total'])
         result=formal_table_columns(custom_html(settings['html'],vals))
     else:result=default_render(copy,number,date)
     color=settings.get('color','#174c69')

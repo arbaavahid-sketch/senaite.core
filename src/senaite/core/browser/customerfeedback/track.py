@@ -18,6 +18,7 @@ from ZODB.POSException import ConflictError
 from six.moves.urllib.parse import urlencode
 from senaite.core.browser.payment.presentation import can_download_proforma
 from senaite.core.browser.payment.presentation import download_proforma
+from senaite.core.browser.payment.presentation import proforma_total
 from senaite.core.browser.payment import zarinpal
 
 TRACK_LIMITER = RateLimiter()
@@ -60,6 +61,7 @@ LABELS = {
         "not_found": u"درخواستی با این شمارهٔ پیگیری و نام مشتری یافت نشد.",
         "submit_link": u"ثبت درخواست جدید",
         "proforma": u"دانلود PDF پیش‌فاکتور",
+        "proforma_separate": u"مبلغ پیش‌فاکتور جدا از مبلغ قابل پرداخت این درخواست است.",
         "private_link": u"برای دسترسی به پیش‌فاکتور و گزینه‌های پرداخت، از لینک خصوصی پیگیری یا کد داخل آن استفاده کنید.",
         "proforma_unavailable": u"پیش‌فاکتور برای این درخواست در دسترس نیست.",
     },
@@ -84,6 +86,7 @@ LABELS = {
         "not_found": u"No request found for this tracking number and client name.",
         "submit_link": u"Submit a new request",
         "proforma": u"Download pro forma invoice (PDF)",
+        "proforma_separate": u"The pro forma invoice amount is separate from the amount payable for this request.",
         "private_link": u"Use the private tracking link or its access code to access the pro forma invoice and payment options.",
         "proforma_unavailable": u"The pro forma invoice is unavailable for this request.",
     },
@@ -331,6 +334,9 @@ class TrackRequestView(PublicCustomerMixin, BrowserView):
         if private_access and proforma_available:
             query = urlencode({"token": token.encode("utf-8"), "download": "proforma"})
             proforma_url = u"%s/@@track-request?%s" % (api.get_url(api.get_portal()), query)
+        line = getattr(obj, "proforma_line", None)
+        separate_amount = bool(proforma_url and line and pay_amount
+                               and proforma_total(line) * 10 != pay_amount)
 
         return {
             "type": TYPE_LABELS.get(pt, {}).get(self.lang, pt),
@@ -346,6 +352,7 @@ class TrackRequestView(PublicCustomerMixin, BrowserView):
             "pay_ref": safe_unicode(getattr(obj, "payment_ref", "") or ""),
             "pay_url": pay_url,
             "proforma_url": proforma_url,
+            "proforma_separate": separate_amount,
             "private_link_required": not private_access and (proforma_available or pay_available),
             "pay_available": pay_available,
         }

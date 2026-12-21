@@ -144,7 +144,10 @@ class SetPaymentView(BrowserView):
         if self.request.get("REQUEST_METHOD") == "POST":
             PostOnly(self.request)
             CheckAuthenticator(self.request)
-            if self.request.form.get('payment_action')=='use_tariff':
+            action = self.request.form.get('payment_action')
+            if action in ('save_proforma', 'clear_proforma'):
+                return self._save_proforma(obj, action)
+            if action == 'use_tariff':
                 from . import tariff
                 quote=tariff.preview(obj)
                 if bool(getattr(obj,'payment_paid',False)) or quote['amount'] is None or self.request.form.get('tariff_version')!=quote['version']:
@@ -180,6 +183,32 @@ class SetPaymentView(BrowserView):
         self.request.response.setHeader('Content-Type','text/html; charset=utf-8')
         return _page(u'مدیریت پرداخت درخواست',body).encode('utf-8')
 
+    def _save_proforma(self, obj, action):
+        if action == 'clear_proforma':
+            obj.proforma_line = None
+        else:
+            form = self.request.form
+            try:
+                title = safe_unicode(form.get('proforma_title') or '').strip()
+                quantity = int(_digits(form.get('proforma_quantity')))
+                unit_price = int(_digits(form.get('proforma_unit_price')))
+                unit_discount = int(_digits(form.get('proforma_unit_discount')) or 0)
+                if (not title or len(title) > 2000 or not 1 <= quantity <= 10000
+                        or not 0 <= unit_discount < unit_price <= 10**14
+                        or quantity * unit_price > 10**14):
+                    raise ValueError('invalid_proforma')
+            except (TypeError, ValueError):
+                self.request.response.setStatus(400)
+                self.request.response.setHeader('Content-Type', 'text/html; charset=utf-8')
+                return _page(
+                    u'ردیف پیش‌فاکتور معتبر نیست',
+                    u'<p>شرح آزمون، تعداد صحیح و نرخ مثبت به تومان را وارد کنید. تخفیف هر آزمون باید کمتر از نرخ آن باشد.</p>',
+                ).encode('utf-8')
+            obj.proforma_line = dict(title=title, quantity=quantity,
+                                     unit_price=unit_price, unit_discount=unit_discount)
+        url = api.get_url(obj) + '/@@set-payment#proforma'
+        return self.request.response.redirect(url, status=303)
+
     def _download_proforma(self, obj):
         from .presentation import can_download_proforma, download_proforma
 
@@ -191,7 +220,7 @@ class SetPaymentView(BrowserView):
             response.setHeader("Content-Type", "text/html; charset=utf-8")
             return _page(
                 u"پیش‌فاکتور در دسترس نیست",
-                u"<p>دانلود پیش‌فاکتور پیش از تبدیل، پس از ثبت مبلغ درخواست در دسترس است.</p>",
+                u"<p>یک پیش‌فاکتور تعداددار ذخیره کنید یا پیش از تبدیل درخواست، مبلغ آن را ثبت کنید.</p>",
             ).encode("utf-8")
 
         return download_proforma(obj, amount, response)
