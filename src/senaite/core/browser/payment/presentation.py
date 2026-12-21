@@ -56,6 +56,18 @@ def get_proforma_line(obj):
                 unit_discount=line["unit_discount"] * 10)
 
 
+def bank_payment_due(obj):
+    line = get_proforma_line(obj)
+    if line:
+        return proforma_total(line), "proforma"
+    return int(getattr(obj, "payment_amount", 0) or 0), "request"
+
+
+def bank_payment_today():
+    from DateTime import DateTime
+    return DateTime().toZone("Asia/Tehran").Date().replace("/", "-")
+
+
 def download_proforma(obj, amount, response):
     from DateTime import DateTime
     from bika.lims.browser.analysisrequest import billing, party_info, template_settings
@@ -90,6 +102,9 @@ def download_proforma(obj, amount, response):
         data.update(
             proforma_line=line, total=str(proforma_total(line)), note=u"",
         )
+    receipt = getattr(obj, "bank_payment", None)
+    if receipt and receipt["amount"] == int(data["total"]):
+        data["note"] = u"واریز بانکی ثبت شد. شمارهٔ پیگیری: %s" % receipt["reference"]
     pdf = billing.pdf_bytes(data, number=request_number, date=DateTime().Date())
     response.setHeader("Content-Type", "application/pdf")
     response.setHeader("Content-Disposition", 'attachment; filename="proforma.pdf"')
@@ -121,7 +136,40 @@ def detail(obj, amount, paid, ref, token):
 
     from . import tariff
     quote=tariff.preview(obj)
-    return body+tariff_panel(quote,amount,paid,token)+proforma_panel(obj,quote,token)
+    return body+bank_payment_panel(obj,paid,token)+tariff_panel(quote,amount,paid,token)+proforma_panel(obj,quote,token)
+
+
+def bank_payment_panel(obj, paid, token):
+    from bika.lims.browser.analysisrequest.billing import money
+    receipt = getattr(obj, "bank_payment", None)
+    if receipt:
+        return u'''<section class="panel" id="bank-payment"><h2>واریز بانکی ثبت‌شده</h2>
+        <dl><dt>مبلغ (ریال)</dt><dd dir="ltr">%s</dd>
+        <dt>تاریخ واریز</dt><dd dir="ltr">%s</dd>
+        <dt>شمارهٔ پیگیری</dt><dd dir="ltr">%s</dd>
+        <dt>ثبت‌کننده</dt><dd>%s</dd></dl></section>''' % (
+            money(receipt["amount"]), h(receipt["date"]), h(receipt["reference"]),
+            h(receipt["recorded_by"]))
+    expected, basis = bank_payment_due(obj)
+    if paid:
+        return u""
+    if expected <= 0:
+        return u'<section class="panel" id="bank-payment"><h2>ثبت واریز بانکی</h2><p>ابتدا مبلغ درخواست یا پیش‌فاکتور را ثبت کنید.</p></section>'
+    label = u"جمع پیش‌فاکتور تعداددار" if basis == "proforma" else u"مبلغ ثبت‌شدهٔ درخواست"
+    today = h(bank_payment_today())
+    return u'''<section class="panel" id="bank-payment"><h2>ثبت واریز بانکی</h2>
+    <p>%s <strong>%s ریال</strong></p>
+    <p class="muted">پس از تطبیق واریز با گردش حساب، جزئیات تراکنش را وارد کنید.</p>
+    <form method="post">
+    <input type="hidden" name="_authenticator" value="%s"/>
+    <label for="bank-amount">مبلغ واریز (ریال)</label>
+    <input id="bank-amount" name="bank_amount" inputmode="numeric" dir="ltr" required/>
+    <label for="bank-date">تاریخ واریز (میلادی)</label>
+    <input id="bank-date" name="bank_date" type="date" value="%s" max="%s" required/>
+    <label for="bank-reference">شمارهٔ پیگیری بانکی</label>
+    <input id="bank-reference" name="bank_reference" dir="ltr" maxlength="64" required/>
+    <div class="actions"><button class="primary" name="payment_action" value="register_bank_payment">ثبت واریز بانکی</button></div>
+    </form></section>''' % (label, money(expected), h(token), today, today)
 
 
 def proforma_panel(obj, quote, token):
@@ -140,6 +188,8 @@ def proforma_panel(obj, quote, token):
     if line:
         from bika.lims.browser.analysisrequest.billing import money
         controls = u'<p class="success">جمع نهایی پیش‌فاکتور: <strong>%s ریال</strong></p><a class="button" href="%s/@@set-payment?download=proforma">دانلود PDF پیش‌فاکتور</a>' % (money(proforma_total(line)), h(api.get_url(obj)))
+        if getattr(obj, "bank_payment", None):
+            return u'<section id="proforma" class="panel"><h2>پیش‌فاکتور تعداددار</h2><div class="actions">%s</div></section>' % controls
         controls += u'<form method="post"><input type="hidden" name="_authenticator" value="%s"/><button name="payment_action" value="clear_proforma">حذف ردیف پیش‌فاکتور</button></form>' % h(token)
 
     return u'''<section id="proforma" class="panel"><h2>پیش‌فاکتور تعداددار</h2>

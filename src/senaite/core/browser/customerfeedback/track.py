@@ -338,6 +338,9 @@ class TrackRequestView(PublicCustomerMixin, BrowserView):
         line = get_proforma_line(obj)
         separate_amount = bool(proforma_url and line and pay_amount
                                and proforma_total(line) != pay_amount)
+        pay_ref = safe_unicode(getattr(obj, "payment_ref", "") or "")
+        if getattr(obj, "bank_payment", None) and not private_access:
+            pay_ref = u""
 
         return {
             "type": TYPE_LABELS.get(pt, {}).get(self.lang, pt),
@@ -350,7 +353,7 @@ class TrackRequestView(PublicCustomerMixin, BrowserView):
             "pay_amount": pay_amount,
             "pay_amount_fmt": u"{:,}".format(pay_amount) if pay_amount else u"",
             "pay_paid": pay_paid,
-            "pay_ref": safe_unicode(getattr(obj, "payment_ref", "") or ""),
+            "pay_ref": pay_ref,
             "pay_url": pay_url,
             "proforma_url": proforma_url,
             "proforma_separate": separate_amount,

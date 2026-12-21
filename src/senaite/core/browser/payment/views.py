@@ -14,6 +14,7 @@
 import logging
 import re
 import transaction
+from datetime import datetime
 from DateTime import DateTime
 from ZODB.POSException import ConflictError
 from plone.protect import CheckAuthenticator, PostOnly
@@ -30,6 +31,7 @@ from bika.lims.api import safe_unicode
 
 from . import zarinpal
 from .state import get_ledger, add_attempt, bound_attempt, claim_paid, PaymentStateError
+from .state import claim_bank_payment
 
 logger = logging.getLogger("senaite.core.payment")
 
@@ -145,6 +147,8 @@ class SetPaymentView(BrowserView):
             PostOnly(self.request)
             CheckAuthenticator(self.request)
             action = self.request.form.get('payment_action')
+            if action == 'register_bank_payment':
+                return self._register_bank_payment(obj)
             if action in ('save_proforma', 'clear_proforma'):
                 return self._save_proforma(obj, action)
             if action == 'use_tariff':
@@ -183,7 +187,62 @@ class SetPaymentView(BrowserView):
         self.request.response.setHeader('Content-Type','text/html; charset=utf-8')
         return _page(u'مدیریت پرداخت درخواست',body).encode('utf-8')
 
+    def _bank_payment_error(self, status, message):
+        self.request.response.setStatus(status)
+        self.request.response.setHeader('Content-Type', 'text/html; charset=utf-8')
+        return _page(u'ثبت واریز بانکی', u'<p>%s</p>' % _h(message)).encode('utf-8')
+
+    def _register_bank_payment(self, obj):
+        from AccessControl import getSecurityManager
+        from .presentation import bank_payment_due, bank_payment_today
+
+        if getattr(obj, 'payment_paid', False):
+            return self._bank_payment_error(409, u'پرداخت این درخواست قبلاً ثبت شده است.')
+
+        form = self.request.form
+        try:
+            amount = int(_digits(form.get('bank_amount')))
+            raw_date = safe_unicode(form.get('bank_date') or '').strip()
+            paid_date = datetime.strptime(raw_date, '%Y-%m-%d').date().isoformat()
+            reference = safe_unicode(form.get('bank_reference') or '').strip().upper()
+            # Bank references may include Latin letters and hyphens.
+            reference = u''.join(unicode(int(ch)) if ch.isdecimal() else ch for ch in reference)
+            if (raw_date != paid_date or paid_date > bank_payment_today()
+                    or not re.match(r'^[A-Z0-9][A-Z0-9-]{0,63}\Z', reference)):
+                raise ValueError('invalid_bank_receipt')
+        except (TypeError, ValueError):
+            return self._bank_payment_error(
+                400, u'مبلغ صحیح به ریال، تاریخ واریز و شمارهٔ پیگیری معتبر را وارد کنید.')
+
+        expected, basis = bank_payment_due(obj)
+        if expected <= 0 or amount != expected:
+            return self._bank_payment_error(
+                409, u'مبلغ واریز باید با مبلغ فعلی قابل پرداخت برای ثبت بانکی برابر باشد.')
+
+        receipt = dict(amount=amount, currency='IRR', date=paid_date,
+                       reference=reference, basis=basis, recorded_at=DateTime().ISO8601(),
+                       recorded_by=getSecurityManager().getUser().getId())
+        savepoint = transaction.savepoint(optimistic=True)
+        try:
+            setup = api.get_senaite_setup()
+            claim_bank_payment(get_ledger(setup, create=True), obj, api.get_uid(obj), receipt)
+        except ConflictError:
+            raise
+        except PaymentStateError as error:
+            savepoint.rollback()
+            message = (u'این شمارهٔ پیگیری قبلاً برای یک واریز بانکی ثبت شده است.'
+                       if error.args[0] == 'bank_reference_already_used'
+                       else u'پرداخت این درخواست قبلاً ثبت شده است.')
+            return self._bank_payment_error(409, message)
+        except Exception:
+            savepoint.rollback()
+            raise
+        url = api.get_url(obj) + '/@@set-payment#bank-payment'
+        return self.request.response.redirect(url, status=303)
+
     def _save_proforma(self, obj, action):
+        if getattr(obj, 'bank_payment', None):
+            return self._bank_payment_error(409, u'واریز بانکی این درخواست ثبت شده و پیش‌فاکتور قابل تغییر نیست.')
         if action == 'clear_proforma':
             obj.proforma_line = None
         else:
@@ -492,7 +551,8 @@ class PaymentsListView(BrowserView):
             for obj in container.objectValues():
                 if api.get_portal_type(obj) not in _TYPES:
                     continue
-                amount = int(getattr(obj, "payment_amount", 0) or 0)
+                receipt = getattr(obj, "bank_payment", None)
+                amount = receipt["amount"] if receipt else int(getattr(obj, "payment_amount", 0) or 0)
                 from . import tariff
                 quote=tariff.preview(obj)
                 rows.append({

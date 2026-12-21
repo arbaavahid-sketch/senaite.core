@@ -79,3 +79,25 @@ def claim_paid(ledger, scope, authority, uid, amount, ref, obj, timestamp):
     obj.payment_date = timestamp
     obj.reindexObject()
     return True
+
+
+def claim_bank_payment(ledger, obj, uid, receipt):
+    """Settle a request with an independently reconciled bank transfer."""
+    if getattr(obj, 'payment_paid', False):
+        raise PaymentStateError('request_already_paid')
+    references = ledger.get('bank_references')
+    if references is None:
+        references = OOBTree()
+        ledger['bank_references'] = references
+    reference = receipt['reference']
+    if reference in references:
+        raise PaymentStateError('bank_reference_already_used')
+
+    references[reference] = uid
+    obj.bank_payment = dict(receipt)
+    obj.payment_paid = True
+    obj.payment_ref = reference
+    obj.payment_date = receipt['date']
+    obj.payment_authority = u''
+    obj.payment_requested_amount = 0
+    obj.reindexObject()
