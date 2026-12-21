@@ -194,17 +194,17 @@ class SetPaymentView(BrowserView):
                 unit_price = int(_digits(form.get('proforma_unit_price')))
                 unit_discount = int(_digits(form.get('proforma_unit_discount')) or 0)
                 if (not title or len(title) > 2000 or not 1 <= quantity <= 10000
-                        or not 0 <= unit_discount < unit_price <= 10**14
-                        or quantity * unit_price > 10**14):
+                        or not 0 <= unit_discount < unit_price <= 10**15
+                        or quantity * unit_price > 10**15):
                     raise ValueError('invalid_proforma')
             except (TypeError, ValueError):
                 self.request.response.setStatus(400)
                 self.request.response.setHeader('Content-Type', 'text/html; charset=utf-8')
                 return _page(
                     u'ردیف پیش‌فاکتور معتبر نیست',
-                    u'<p>شرح آزمون، تعداد صحیح و نرخ مثبت به تومان را وارد کنید. تخفیف هر آزمون باید کمتر از نرخ آن باشد.</p>',
+                    u'<p>شرح آزمون، تعداد صحیح و نرخ مثبت به ریال را وارد کنید. تخفیف هر آزمون باید کمتر از نرخ آن باشد.</p>',
                 ).encode('utf-8')
-            obj.proforma_line = dict(title=title, quantity=quantity,
+            obj.proforma_line = dict(title=title, quantity=quantity, currency="IRR",
                                      unit_price=unit_price, unit_discount=unit_discount)
         url = api.get_url(obj) + '/@@set-payment#proforma'
         return self.request.response.redirect(url, status=303)

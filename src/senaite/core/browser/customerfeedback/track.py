@@ -18,6 +18,7 @@ from ZODB.POSException import ConflictError
 from six.moves.urllib.parse import urlencode
 from senaite.core.browser.payment.presentation import can_download_proforma
 from senaite.core.browser.payment.presentation import download_proforma
+from senaite.core.browser.payment.presentation import get_proforma_line
 from senaite.core.browser.payment.presentation import proforma_total
 from senaite.core.browser.payment import zarinpal
 
@@ -334,9 +335,9 @@ class TrackRequestView(PublicCustomerMixin, BrowserView):
         if private_access and proforma_available:
             query = urlencode({"token": token.encode("utf-8"), "download": "proforma"})
             proforma_url = u"%s/@@track-request?%s" % (api.get_url(api.get_portal()), query)
-        line = getattr(obj, "proforma_line", None)
+        line = get_proforma_line(obj)
         separate_amount = bool(proforma_url and line and pay_amount
-                               and proforma_total(line) * 10 != pay_amount)
+                               and proforma_total(line) != pay_amount)
 
         return {
             "type": TYPE_LABELS.get(pt, {}).get(self.lang, pt),

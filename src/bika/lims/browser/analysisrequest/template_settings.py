@@ -164,8 +164,8 @@ def formal_table_columns(markup):
 
 
 def proforma_items_table(line, total):
-    headers = (u'جمع پس از تخفیف (تومان)', u'تخفیف هر آزمون (تومان)',
-               u'نرخ واحد (تومان)', u'تعداد', u'شرح آزمون')
+    headers = (u'جمع پس از تخفیف (ریال)', u'تخفیف هر آزمون (ریال)',
+               u'نرخ واحد (ریال)', u'تعداد', u'شرح آزمون')
     columns = u''.join(u'<col style="width:%s"/>' % width
                        for width in ('18%', '19%', '16%', '8%', '39%'))
     labels = u''.join(u'<th dir="rtl" style="text-align:center">%s</th>' % label

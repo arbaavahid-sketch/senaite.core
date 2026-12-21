@@ -127,10 +127,14 @@ STYLE = u'''@page{size:A4;margin:16mm;@bottom-center{content:counter(page);font-
 .billing .label{font-size:12px;color:#687f93;display:block}.billing .num{direction:ltr;unicode-bidi:embed;white-space:nowrap;font-variant-numeric:tabular-nums}
 .billing .total{background:#edf5f8;border-top:2px solid #1e637c;font-size:20px;font-weight:bold}.billing .total td{border:0}
 .billing .note{background:#f6f8fb;padding:14px;border-radius:8px;color:#526b80;font-size:12px}.billing .actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
-.billing .payment-account{margin-top:8px;padding:5px 9px;border:1px solid #dbe4ed;line-height:1.55;page-break-inside:avoid}
+.billing .payment-account{margin-top:8px;padding:4px 9px;border:1px solid #dbe4ed;line-height:1.25;page-break-inside:avoid}
 .billing .payment-account p{margin:0}
 .billing .payment-account .account-field{display:inline-block;margin-left:12px;white-space:nowrap}
-.billing .payment-account .num{display:inline-block;margin-right:4px}
+.billing .payment-account table{width:auto;margin:0 0 0 auto;direction:ltr}
+.billing .payment-account th,.billing .payment-account td{padding:1px 0;border:0;vertical-align:middle}
+.billing .payment-account th{padding-left:12px;background:transparent;color:inherit;text-align:right;white-space:nowrap}
+.billing .payment-account .num{text-align:left}
+@media print{.billing .payment-account{margin-top:5px;padding:2px 9px;font-size:9pt}.billing .payment-account th,.billing .payment-account td{padding-top:0;padding-bottom:0}}
 .billing a{color:#155a7b}.billing .button,.billing button{display:inline-block;padding:10px 17px;border:1px solid #c7d7e3;background:#fff;border-radius:7px;color:#244b68;text-decoration:none;font:inherit;cursor:pointer}
 .billing .primary{background:#174c69!important;color:white!important;border-color:#174c69!important}.billing .editor{background:#f5f8fb;border:1px solid #dbe4ed;border-radius:12px;padding:24px;margin:22px 0}
 .billing input,.billing textarea{display:block;width:100%;border:1px solid #bdcddd;border-radius:7px;padding:11px;font:inherit;background:white;color:#18334e;margin:5px 0 16px}
@@ -201,8 +205,10 @@ def render(data, number=u'', date=u''):
       <p><strong class="account-field">مشخصات حساب بانکی</strong>
          <span class="account-field">%s</span>
          <span class="account-field">صاحب حساب: %s</span></p>
-      <p><span class="account-field">شماره حساب: <bdi dir="ltr" class="num">%s</bdi></span>
-         <span class="account-field">شماره شبا: <bdi dir="ltr" class="num">%s</bdi></span></p>
+      <table dir="ltr"><tbody>
+        <tr><td class="num" dir="ltr">%s</td><th dir="rtl" scope="row">شماره حساب</th></tr>
+        <tr><td class="num" dir="ltr">%s</td><th dir="rtl" scope="row">شماره شبا</th></tr>
+      </tbody></table>
     </section>''' % (bank, holder, account_number, iban)
     before, closing, after = document.rpartition(u'</article>')
     return before + details + closing + after
