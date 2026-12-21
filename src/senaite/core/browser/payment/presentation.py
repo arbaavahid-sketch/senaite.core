@@ -44,14 +44,14 @@ def can_download_proforma(obj, amount):
 
 def download_proforma(obj, amount, response):
     from DateTime import DateTime
-    from bika.lims.browser.analysisrequest import billing, template_settings
+    from bika.lims.browser.analysisrequest import billing, party_info, template_settings
 
     settings = template_settings.read()
-    # A saved invoice template may contain a fixed final invoice title.
-    settings.pop("html", None)
+    settings["html"] = template_settings.FORMAL_PROFORMA_HTML
     issuer, contact = billing.issuer_info()
+    request_number = getattr(obj, "tracking_code", "") or api.get_id(obj)
+    seller = party_info.party(getattr(api.get_senaite_setup(), "laboratory", None))
     data = dict(
-        request_quote=True,
         source="request",
         currency="IRR",
         issuer=issuer,
@@ -59,7 +59,10 @@ def download_proforma(obj, amount, response):
         logo=billing.logo_data(),
         client=(getattr(obj, "client_name", "") or
                 getattr(obj, "contact_name", "") or u"—"),
-        sample=getattr(obj, "tracking_code", "") or api.get_id(obj),
+        sample=request_number,
+        buyer_address=getattr(obj, "address", ""),
+        buyer_phone=getattr(obj, "contact_phone", ""),
+        buyer_tax_id=getattr(obj, "economic_code", ""),
         items=[(getattr(obj, "requested_tests", "") or
                 u"خدمات آزمایشگاهی", str(amount))],
         total=str(amount),
@@ -67,7 +70,8 @@ def download_proforma(obj, amount, response):
         template_settings=settings,
         payment_account=billing.PAYMENT_ACCOUNT,
     )
-    pdf = billing.pdf_bytes(data, date=DateTime().Date())
+    data.update(("seller_" + field, value) for field, value in seller.items())
+    pdf = billing.pdf_bytes(data, number=request_number, date=DateTime().Date())
     response.setHeader("Content-Type", "application/pdf")
     response.setHeader("Content-Disposition", 'attachment; filename="proforma.pdf"')
     response.setHeader("Content-Length", str(len(pdf)))

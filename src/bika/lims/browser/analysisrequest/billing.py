@@ -152,26 +152,14 @@ def default_render(data, number=u'', date=u''):
         extras = u'<table><tr><td>جمع خدمات</td><td class="num">%s</td></tr><tr><td>تخفیف</td><td class="num">%s</td></tr><tr><td>مالیات</td><td class="num">%s</td></tr></table>' % (money(data['subtotal']),money(data['discount']),money(data['tax']))
     elif data['source'] == 'request':
         extras = u'<p class="revision">این مبلغ نهایی است؛ مالیات یا تخفیف جداگانه‌ای به آن افزوده نشده است.</p>'
-    if data.get('request_quote'):
-        reference_label = u'شناسهٔ درخواست'
-        reference = h(data['sample'])
-        sample_cell = u''
-        date_label = u'تاریخ پیش‌فاکتور'
-        footer = u'این پیش‌فاکتور بر مبنای مبلغ ثبت‌شده برای درخواست تهیه شده است.'
-    else:
-        reference_label = u'شمارهٔ فاکتور'
-        reference = h(number) or u'صادر نشده'
-        sample_cell = u'<td><span class="label">شناسهٔ نمونه</span><span dir="ltr">%s</span></td>' % h(data['sample'])
-        date_label = u'تاریخ صدور / اصلاح'
-        footer = u'این صورتحساب مربوط به خدمات نمونهٔ درج‌شده است. وضعیت پرداخت، در پروندهٔ پرداخت درخواست ثبت می‌شود.'
     return u'''<section class="billing"><style>%s</style><article class="document">
     <header class="masthead">%s<div class="eyebrow">صورتحساب خدمات آزمایشگاهی</div><h1>%s</h1><strong>%s</strong><p class="revision">%s</p></header>
-    <table class="meta"><tr><td><span class="label">صورتحساب برای</span><strong>%s</strong></td><td><span class="label">%s</span><span dir="ltr">%s</span></td></tr>
-    <tr>%s<td><span class="label">%s</span><span dir="ltr">%s</span></td></tr></table>
+    <table class="meta"><tr><td><span class="label">صورتحساب برای</span><strong>%s</strong></td><td><span class="label">شمارهٔ فاکتور</span><span dir="ltr">%s</span></td></tr>
+    <tr><td><span class="label">شناسهٔ نمونه</span><span dir="ltr">%s</span></td><td><span class="label">تاریخ صدور / اصلاح</span><span dir="ltr">%s</span></td></tr></table>
     %s<div class="table-wrap"><table class="invoice-items" dir="ltr" style="direction:ltr;table-layout:fixed"><colgroup><col style="width:20%%"/><col style="width:74%%"/><col style="width:6%%"/></colgroup><thead><tr><th dir="rtl">مبلغ (%s)</th><th dir="rtl">شرح خدمات</th><th dir="rtl">ردیف</th></tr></thead><tbody>%s</tbody></table></div>
     %s<table class="total" dir="ltr" style="direction:ltr;table-layout:fixed"><tr><td class="num" style="width:20%%">%s</td><td dir="rtl" style="direction:rtl">مبلغ نهایی (%s)</td></tr></table>
-    <p class="revision">مبنای محاسبه: %s%s</p>%s<footer class="note">%s</footer></article></section>''' % (
-        STYLE,u'<img class="logo" alt="نشان آزمایشگاه" src="%s"/>' % h(data['logo']) if data.get('logo') else u'',u'فاکتور' if number else u'پیش‌فاکتور',h(data.get('issuer',u'')),h(data.get('issuer_contact',u'')),h(data['client']),reference_label,reference,sample_cell,date_label,h(date) or u'—',u'<p>%s</p>' % description if description else u'',unit,rows,extras,money(data['total']),unit,source,u' | نسخهٔ %s' % h(data.get('revision',1)) if number else u'',u'<p class="note">%s</p>' % notes if notes else u'',footer)
+    <p class="revision">مبنای محاسبه: %s%s</p>%s<footer class="note">این صورتحساب مربوط به خدمات نمونهٔ درج‌شده است. وضعیت پرداخت، در پروندهٔ پرداخت درخواست ثبت می‌شود.</footer></article></section>''' % (
+        STYLE,u'<img class="logo" alt="نشان آزمایشگاه" src="%s"/>' % h(data['logo']) if data.get('logo') else u'',u'فاکتور' if number else u'پیش‌فاکتور',h(data.get('issuer',u'')),h(data.get('issuer_contact',u'')),h(data['client']),h(number) or u'صادر نشده',h(data['sample']),h(date) or u'—',u'<p>%s</p>' % description if description else u'',unit,rows,extras,money(data['total']),unit,source,u' | نسخهٔ %s' % h(data.get('revision',1)) if number else u'',u'<p class="note">%s</p>' % notes if notes else u'')
 
 
 def pdf_bytes(data, number=u'', date=u''):

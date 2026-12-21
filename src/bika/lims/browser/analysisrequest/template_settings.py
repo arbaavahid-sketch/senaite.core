@@ -190,3 +190,16 @@ def render(data,number,date,default_render):
 
 
 FORMAL_HTML = u'<style>\n@page{size:A4 landscape;margin:12mm}\n.formal{font-size:11px;line-height:1.8;color:#111111}\n.formal h1{font-size:20px;text-align:center;color:#111111;margin:0;padding:4px}\n.formal table{width:100%;border-collapse:collapse;margin:0;table-layout:fixed}\n.formal td,.formal th{border:1px solid #222222;padding:7px;vertical-align:middle;color:#111111;background-color:#ffffff}\n.formal .band{background-color:#eeeeee;text-align:center;font-weight:bold;font-size:13px}\n.formal .header td{border:0}.formal .caption{width:65%}.formal .sign{height:65px;vertical-align:top}\n.formal .logo{width:100px;max-height:55px;float:right}.formal .money{direction:ltr;text-align:center;font-size:16px;font-weight:bold}\n.formal .services th{background-color:#eeeeee}.formal .services td{height:55px}.formal .muted{color:#555555;font-size:10px}\n</style>\n<section class="formal">\n<table class="header"><tr><td style="width:17%">{{logo}}</td><td class="caption"><h1>فاکتور فروش کالا و خدمات</h1></td><td>شماره: {{invoice_number}}<br/>تاریخ: {{date}}<br/>شناسهٔ نمونه: {{sample_id}}</td></tr></table>\n<table><tr><th class="band" colspan="3">مشخصات فروشنده</th></tr>\n<tr><td style="width:50%">نام شخص حقیقی / حقوقی: {{issuer}}</td><td>شناسهٔ مالیاتی: {{seller_tax_id}}</td><td>کد پستی: {{seller_postal_code}}</td></tr>\n<tr><td colspan="2">نشانی کامل: {{seller_address}}</td><td>تلفن / نمابر: {{seller_phone}}</td></tr>\n<tr><th class="band" colspan="3">مشخصات خریدار</th></tr>\n<tr><td>نام شخص حقیقی / حقوقی: {{client_name}}</td><td>شناسهٔ مالیاتی: {{buyer_tax_id}}</td><td>کد پستی: {{buyer_postal_code}}</td></tr>\n<tr><td colspan="2">نشانی کامل: {{buyer_address}}</td><td>تلفن / نمابر: {{buyer_phone}}</td></tr>\n<tr><th class="band" colspan="3">مشخصات کالا یا خدمات مورد معامله</th></tr></table>\n<div class="services">{{items_table}}</div>\n<table><tr><th class="band" style="width:70%">جمع کل ({{currency}})</th><td class="money">{{total}}</td></tr>\n<tr><td colspan="2">توضیحات: {{description}}<br/>{{note}}</td></tr>\n<tr><td class="sign">مهر و امضای فروشنده</td><td class="sign">مهر و امضای خریدار</td></tr></table>\n</section>\n'
+
+
+FORMAL_PROFORMA_HTML = (
+    FORMAL_HTML
+    .replace(u"فاکتور فروش کالا و خدمات", u"پیش‌فاکتور فروش کالا و خدمات")
+    .replace(
+        u"شماره: {{invoice_number}}",
+        u'شناسهٔ درخواست<br/>'
+        u'<span class="num" dir="ltr" style="display:inline-block">{{invoice_number}}</span>',
+    )
+    .replace(u"<br/>شناسهٔ نمونه: {{sample_id}}", u"")
+    .replace(u"شناسهٔ مالیاتی: {{buyer_tax_id}}", u"شناسهٔ ملی / کد اقتصادی: {{buyer_tax_id}}")
+)
