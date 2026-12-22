@@ -402,13 +402,14 @@ class Organization(Container):
             city = address.get("city", "")
             if not city:
                 continue
-            zip_ = address.get("zip", "")
-            state = address.get("state", "")
-            country = address.get("country", "")
+            city = safe_unicode(city)
+            zip_ = safe_unicode(address.get("zip") or u"")
+            state = safe_unicode(address.get("state") or u"")
+            country = safe_unicode(address.get("country") or u"")
             address_lines = [
-                address.get("address", "").strip(),
-                "{} {}".format(city, zip_).strip(),
-                "{} {}".format(state, country).strip(),
+                safe_unicode(address.get("address") or u"").strip(),
+                u"{} {}".format(city, zip_).strip(),
+                u"{} {}".format(state, country).strip(),
             ]
             break
         return address_lines
